@@ -74,10 +74,13 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
     final text = value?.trim() ?? "";
     if (text.isEmpty) return null;
     final uri = Uri.tryParse(text);
-    final isValid = uri != null &&
+    final isValid =
+        uri != null &&
         (uri.scheme == 'http' || uri.scheme == 'https') &&
         uri.host.isNotEmpty;
-    return isValid ? null : "Masukkan URL yang valid, diawali http:// atau https://";
+    return isValid
+        ? null
+        : "Masukkan URL yang valid, diawali http:// atau https://";
   }
 
   String? _validateEndDate(String? value) {
@@ -120,9 +123,13 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
                 Text('Judul: ${_title.trim()}'),
                 Text('Deskripsi: ${_description.trim()}'),
                 Text('Kategori: ${_categories[_category]}'),
-                Text('Thumbnail: ${_thumbnail.trim().isEmpty ? '-' : _thumbnail.trim()}'),
+                Text(
+                  'Thumbnail: ${_thumbnail.trim().isEmpty ? '-' : _thumbnail.trim()}',
+                ),
                 Text('Mulai: ${_formatDate(_startedAt!)}'),
-                Text('Selesai: ${_isOngoing ? 'Masih berlangsung' : _formatDate(_endedAt!)}'),
+                Text(
+                  'Selesai: ${_isOngoing ? 'Masih berlangsung' : _formatDate(_endedAt!)}',
+                ),
               ],
             ),
           ),
@@ -187,7 +194,8 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
                 maxLines: 4,
                 decoration: const InputDecoration(
                   labelText: "Deskripsi",
-                  hintText: "Organisasi atau tempat, serta peran yang dijalankan",
+                  hintText:
+                      "Organisasi atau tempat, serta peran yang dijalankan",
                   border: OutlineInputBorder(),
                   alignLabelWithHint: true,
                 ),
@@ -196,7 +204,8 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
                     _description = value;
                   });
                 },
-                validator: (String? value) => _validateRequired(value, "Deskripsi"),
+                validator: (String? value) =>
+                    _validateRequired(value, "Deskripsi"),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -206,10 +215,12 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
                   border: OutlineInputBorder(),
                 ),
                 items: _categories.entries
-                    .map((entry) => DropdownMenuItem(
-                          value: entry.key,
-                          child: Text(entry.value),
-                        ))
+                    .map(
+                      (entry) => DropdownMenuItem(
+                        value: entry.key,
+                        child: Text(entry.value),
+                      ),
+                    )
                     .toList(),
                 onChanged: (String? value) {
                   setState(() {
