@@ -2,11 +2,53 @@ import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/screens/experience_form.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
+import 'package:myportofolio_mobile/screens/project_list_screen.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
+import 'package:provider/provider.dart';
 
 class ItemCard extends StatelessWidget {
   final ItemHomepage item;
 
   const ItemCard(this.item, {super.key});
+
+  Future<void> _openProtected(BuildContext context, Widget page) async {
+    final loggedIn = await ensureLoggedIn(context);
+    if (!loggedIn || !context.mounted) return;
+    Navigator.push(context, MaterialPageRoute(builder: (context) => page));
+  }
+
+  Future<void> _handleTap(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+
+    void showMessage(String message) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
+
+    switch (item.name) {
+      case "Lihat Proyek":
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const ProjectListScreen()),
+        );
+      case "Tambah Proyek":
+        await _openProtected(context, const ProjectFormPage());
+      case "Tambah Experience":
+        await _openProtected(context, const ExperienceFormPage());
+      case "Logout":
+        final authState = context.read<AuthState>();
+        if (!authState.isLoggedIn) {
+          showMessage("Kamu belum login.");
+          return;
+        }
+        await authState.logout();
+        showMessage("Berhasil logout.");
+      default:
+        showMessage("Kamu telah menekan tombol ${item.name}!");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,29 +57,7 @@ class ItemCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(content: Text("Kamu telah menekan tombol ${item.name}!")),
-            );
-
-          if (item.name == "Tambah Proyek") {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const ProjectFormPage(),
-              ),
-            );
-          } else if (item.name == "Tambah Experience") {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const ExperienceFormPage(),
-              ),
-            );
-          }
-        },
+        onTap: () => _handleTap(context),
         child: Container(
           padding: const EdgeInsets.all(8),
           child: Center(
