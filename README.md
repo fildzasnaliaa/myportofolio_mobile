@@ -1,6 +1,8 @@
 # MyPortfolio Mobile
 
-Aplikasi mobile Flutter untuk portofolio pribadi Fildza Hasnalia Nabila. Aplikasi ini adalah klien mobile dari website portofolio Django (`myportofolio`) dan nantinya akan terhubung ke REST API `/api/v1/` yang dibuat di Tutorial 07 dan Tugas 6.
+[![CI](https://github.com/fildzasnaliaa/myportofolio_mobile/actions/workflows/main.yaml/badge.svg)](https://github.com/fildzasnaliaa/myportofolio_mobile/actions/workflows/main.yaml)
+
+Aplikasi mobile Flutter untuk portofolio pribadi Fildza Hasnalia Nabila. Aplikasi ini adalah klien mobile dari website portofolio Django (`myportofolio`) dan terhubung ke REST API `/api/v1/` yang dibuat di Tutorial 07, Tugas 6, dan Tutorial 10.
 
 - **Nama:** Fildza Hasnalia Nabila
 - **NPM:** 2506625003
@@ -8,7 +10,9 @@ Aplikasi mobile Flutter untuk portofolio pribadi Fildza Hasnalia Nabila. Aplikas
 
 ## Setup
 
-1. Pasang Flutter SDK dan pastikan `flutter --version` bisa dijalankan.
+Backend Django (REST API): https://github.com/fhasnalia-debug/myportofolio-
+
+1. Pasang Flutter SDK 3.47.9 dan pastikan `flutter --version` bisa dijalankan.
 2. Clone repositori ini, lalu masuk ke foldernya:
    ```
    git clone https://github.com/fildzasnaliaa/myportofolio_mobile.git
@@ -18,14 +22,27 @@ Aplikasi mobile Flutter untuk portofolio pribadi Fildza Hasnalia Nabila. Aplikas
    ```
    flutter pub get
    ```
-4. Jalankan aplikasi di Chrome:
+4. Buat berkas model hasil generate (`*.g.dart` tidak ikut di-commit):
    ```
-   flutter run -d chrome
+   dart run build_runner build --delete-conflicting-outputs
    ```
-5. Cek kualitas kode:
+5. Jalankan backend Django di terminal lain:
    ```
+   python manage.py runserver
+   ```
+6. Jalankan aplikasi dengan alamat API yang sesuai:
+   ```
+   flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+   ```
+   Untuk emulator Android cukup `flutter run`, karena alamat bawaannya `http://10.0.2.2:8000`.
+7. Cek kualitas kode dan jalankan test:
+   ```
+   dart format --output=none --set-exit-if-changed .
    flutter analyze
+   flutter test
    ```
+
+Daftar proyek dan experience bisa dilihat tanpa login. Menambah data membutuhkan login dengan akun superuser Django.
 
 ## Progres Mingguan
 
@@ -33,6 +50,8 @@ Aplikasi mobile Flutter untuk portofolio pribadi Fildza Hasnalia Nabila. Aplikas
 - **Tugas 7:** mengganti data contoh dengan identitas sendiri, membuat tombol Lihat Experience, Tambah Experience, dan Logout dengan warna berbeda, serta membuat halaman bisa di-scroll agar tidak overflow di layar pendek.
 - **Tutorial 09:** menambahkan drawer navigasi, halaman form Tambah Proyek dengan validasi dan pop-up, navigasi dari tombol, serta memisahkan file ke folder `screens/` dan `widgets/`.
 - **Tugas 8:** menambahkan halaman form Tambah Experience (`screens/experience_form.dart`) dengan validasi dan date picker, yang bisa dibuka dari kartu aksi di halaman utama maupun dari menu Add Experience di drawer.
+- **Tutorial 10:** autentikasi token dan CORS di Django, model `Project` dengan `json_serializable`, `ApiClient`, `AuthState` dengan `provider`, halaman login dan route guard, daftar dan detail proyek dari API, serta GitHub Actions untuk CI dan build APK.
+- **Tugas 9:** integrasi bagian Experience dengan endpoint `/api/v1/experience/`: model `Experience`, GET publik untuk daftar dan detail, POST terautentikasi dari form Tugas 8 dengan penanganan error dan 401, serta unit test `ApiClient` menggunakan `MockClient`.
 
 ### Tugas 7
 
@@ -157,6 +176,34 @@ Contoh lain yang saya uji: judul yang hanya berisi spasi tetap ditolak karena di
 
 Memilih jenis input atau papan ketik saja belum cukup. Isian URL memakai `keyboardType: TextInputType.url`, tetapi itu hanya mengubah tampilan keyboard di ponsel (misalnya memunculkan tombol `/` dan `.com`). Pengguna tetap bisa mengetik teks apa pun, dan di browser keyboard-nya tidak berubah sama sekali. Begitu juga dengan date picker: isiannya memang pasti berupa tanggal, tetapi date picker tidak tahu hubungan antara tanggal mulai dan tanggal selesai. Aturan seperti "tanggal selesai tidak boleh sebelum tanggal mulai" hanya bisa dicek oleh `validator`.
 
+### Assignment 9
+
+1. **`@JsonSerializable(fieldRename: FieldRename.snake)` dan `@JsonKey(includeToJson: false)`**
+
+Dengan model `@JsonSerializable`, bentuk data Experience ditulis sekali di `lib/models/experience.dart`, lalu kode `fromJson` dan `toJson` dibuat otomatis oleh `build_runner`. Kalau widget langsung membuat `Map<String, dynamic>` sendiri, setiap halaman harus mengetik nama key secara manual, dan kesalahan ketik tidak ketahuan sampai server menolak request-nya. `fieldRename: FieldRename.snake` mengubah nama field Dart yang camelCase (`startedAt`, `categoryDisplay`) menjadi key snake_case yang dipakai `ExperienceSerializer` di Django (`started_at`, `category_display`). Typing-nya juga lebih kuat: `startedAt` bertipe `DateTime` dan `endedAt` bertipe `DateTime?`, jadi format tanggal yang dikirim selalu ISO 8601 dan nilai `null` untuk experience yang masih berlangsung ditangani dengan jelas.
+
+`@JsonKey(includeToJson: false)` dipasang pada field yang hanya diisi server, yaitu `id`, `category_display`, `is_ongoing`, dan `star_count`. Field ini tetap dibaca saat menerima data, tetapi tidak ikut dikirim saat POST. Contoh bug yang dicegah: tanpa anotasi ini, aplikasi bisa mengirim `"id": null` atau `"star_count": 0` ke server. Unit test di `test/api_client_test.dart` memastikan body POST tidak berisi `id`, `is_ongoing`, `category_display`, maupun `star_count`. Bug lain yang dicegah oleh `@JsonKey(defaultValue: '')` pada `thumbnail`: data lama di Django punya `thumbnail` bernilai `null`, dan tanpa nilai default, `fromJson` akan gagal karena `null` tidak bisa dimasukkan ke `String`.
+
+2. **Future di `initState()` dan `ApiException`**
+
+Method `build()` bisa dipanggil berkali-kali, misalnya saat `setState()`, saat drawer dibuka, atau saat ukuran jendela berubah. Kalau `getExperiences()` dipanggil di dalam `build()`, setiap rebuild akan membuat request HTTP baru dan `FutureBuilder` kembali ke status loading, sehingga daftar berkedip dan server menerima request yang tidak perlu. Dengan menyimpan Future di `initState()`, request hanya dikirim sekali saat halaman dibuka. Request baru hanya dibuat secara sengaja lewat `_reload()` saat pengguna menarik layar (`RefreshIndicator`) atau menekan tombol **Retry**.
+
+`ApiClient` melempar `ApiException` karena kegagalan perlu membawa informasi, terutama status code-nya. Kalau metode mengembalikan `null`, pemanggil tidak bisa membedakan "datanya memang kosong" dengan "request-nya gagal", dan alasan gagalnya hilang. Dengan exception, `FutureBuilder` otomatis masuk ke `snapshot.hasError` dan menampilkan pesan error serta tombol Retry. Di form Experience, saya bisa menangani tiap status secara berbeda: `401` membuat aplikasi menghapus sesi lewat `AuthState.logout()` dan membuka halaman login lagi, `403` menampilkan pesan bahwa akun tidak punya izin, dan `400` menampilkan pesan validasi dari server. Return type-nya juga tetap tegas (`Future<List<Experience>>`, bukan `Future<List<Experience>?>`), sehingga pemanggil tidak perlu mengecek `null` di setiap tempat.
+
+3. **SessionAuthentication vs TokenAuthentication**
+
+`SessionAuthentication` menyimpan status login di session server, lalu browser mengirim cookie `sessionid` secara otomatis di setiap request. Karena cookie terkirim otomatis, Django mewajibkan token CSRF untuk request yang mengubah data, supaya situs lain tidak bisa memanfaatkan cookie tersebut. Cara ini cocok untuk website Django yang dibuka di browser dan memakai template.
+
+`TokenAuthentication` bekerja dengan menukar username dan password ke `/api/v1/auth/token/`, lalu klien menyimpan token dan mengirimkannya secara eksplisit di header `Authorization: Token <key>`. Tidak ada cookie dan tidak perlu CSRF, jadi lebih cocok untuk aplikasi mobile yang tidak punya cookie jar seperti browser. Logout juga jelas: `/api/v1/auth/logout/` menghapus token di server, sehingga token lama langsung ditolak dengan `401`.
+
+`SessionAuthentication` tetap diaktifkan karena website Django dan Browsable API masih memakai login berbasis session. Di `settings.py`, `TokenAuthentication` diletakkan di urutan pertama, sehingga request tanpa kredensial mendapat `401` (bukan `403`) dan aplikasi Flutter tahu bahwa ia perlu login. Karena perubahan ini, test Django lama yang mengharapkan `403` untuk tamu saya sesuaikan menjadi `401`, sementara pengguna yang sudah login tetapi tidak punya izin tetap mendapat `403`.
+
+4. **Job `build` dan `build_apk`, serta `*.g.dart` di `.gitignore`**
+
+Job `build` memakai workflow `flutter_package.yml` dari `very_good_workflows`. Di balik layar, workflow ini memasang Flutter, menjalankan `flutter pub get`, menjalankan perintah `setup` (`dart run build_runner build --delete-conflicting-outputs`), mengecek format dengan `dart format --set-exit-if-changed`, menjalankan `flutter analyze`, lalu menjalankan `flutter test --coverage` dan membandingkan cakupan test dengan `min_coverage`. Berkas `*.g.dart` dikecualikan dari perhitungan coverage lewat `coverage_excludes`. Job `build_apk` memakai `needs: build`, jadi hanya berjalan kalau semua pemeriksaan itu lolos. Job ini membuat ulang file `.g.dart`, menjalankan `flutter build apk --release`, lalu mengunggah hasilnya sebagai artefak `app-release-apk` yang bisa diunduh dari halaman GitHub Actions.
+
+Berkas `*.g.dart` tidak di-commit karena isinya hasil turunan dari `experience.dart` dan `project.dart`. Kalau ikut di-commit, berkas itu bisa tertinggal saat model diubah tetapi `build_runner` lupa dijalankan, dan diff commit jadi penuh kode yang tidak ditulis sendiri. Karena CI selalu menjalankan `build_runner` sebelum analyze, test, dan build, berkas `.g.dart` selalu dibuat ulang dari versi model yang terbaru. Dalam pengerjaan, saya juga menemukan masalah lain di CI: job `build_apk` sempat gagal karena GitHub memakai Flutter versi terbaru yang meminta Android Gradle Plugin lebih tinggi dari versi proyek saya. Saya memperbaikinya dengan menyamakan versi Flutter di workflow dengan versi lokal (`3.47.9`), supaya hasil di laptop dan di CI konsisten.
+
 ## AI Disclosure
 
 - **Tools:** Claude, sebagai asisten pengembangan.
@@ -164,3 +211,4 @@ Memilih jenis input atau papan ketik saja belum cukup. Isian URL memakai `keyboa
 - **Keterbatasan AI:** AI tidak bisa menjalankan Flutter, sehingga tidak bisa melihat tampilan akhir atau memastikan kode benar-benar berjalan. Saran yang diberikan juga tidak selalu sesuai konteks tugas, jadi tetap perlu dicocokkan dengan instruksi tutorial dan soal.
 - **Perbaikan dan verifikasi manual:** masalah overflow saya temukan sendiri saat menjalankan aplikasi di Chrome. Setelah perbaikan, saya mengecek ulang data di `InfoCard`, warna tiap tombol, dan pesan SnackBar satu per satu, lalu memastikan `flutter analyze` tidak menemukan masalah.
 - **Tugas 8:** AI digunakan sebagai alat bantu untuk memeriksa kode, mengidentifikasi error atau kendala yang muncul, serta memberikan saran koreksi dan perbaikan. Saya mencocokkan field pada form dengan model `Experience` di Django (`title`, `description`, `category`, `thumbnail`, `started_at`, dan `ended_at`). Saya juga menguji beberapa kondisi di Chrome, seperti mengirim form dalam keadaan kosong, memasukkan judul yang hanya berisi spasi, menggunakan URL tanpa `https://`, serta memilih tanggal selesai yang lebih awal dari tanggal mulai. Dari pengujian tersebut, saya memastikan validasi berjalan sesuai ketentuan. Saya juga memeriksa bahwa spasi di awal judul dirapikan menggunakan `trim()` saat ditampilkan di pop-up dan date picker membatasi pilihan tanggal hingga hari ini. Selain itu, saya menyadari bahwa form ini belum terhubung ke API Django sehingga data yang ditampilkan pada pop-up belum benar-benar tersimpan.
+- **Tutorial 10 dan Tugas 9:** AI digunakan sebagai alat bantu untuk memperoleh penjelasan dan saran perbaikan ketika menghadapi error atau kendala teknis selama pengerjaan integrasi backend, autentikasi, dan CI. Saya menggunakan AI dengan memberikan pesan error, log, atau potongan kode yang berkaitan dengan model Experience, metode pada ApiClient, halaman daftar dan detail, form pengiriman POST dengan token, unit test MockClient, serta workflow GitHub Actions. Saya menjalankan dan memeriksa hasil implementasi sendiri di Chrome terhadap Django lokal, mulai dari memastikan daftar experience dapat ditampilkan tanpa login, form mengarahkan pengguna ke halaman login, data baru berhasil disimpan dan muncul di daftar, hingga proses logout berjalan. Beberapa saran AI tidak langsung berhasil diterapkan dan perlu disesuaikan dengan kondisi proyek. Misalnya, workflow awal menggunakan Flutter versi terbaru sehingga job build_apk gagal; setelah memeriksa log GitHub Actions, saya menyamakan versi Flutter di CI dengan versi lokal. Perintah dart run build_runner juga mengalami kendala karena dart yang terbaca melalui PATH bukan berasal dari Flutter SDK, sehingga saya menggunakan flutter pub run build_runner. Saat pengujian, saya juga menemukan data lama dengan kategori organization yang tidak tersedia pada pilihan kategori di model Django, sehingga kategori tersebut tetap ditampilkan apa adanya oleh aplikasi.
