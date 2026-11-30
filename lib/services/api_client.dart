@@ -41,7 +41,10 @@ class ApiClient {
         .toList();
   }
 
-  Future<Project> createProject(Project project, {required String token}) async {
+  Future<Project> createProject(
+    Project project, {
+    required String token,
+  }) async {
     final decoded = await _postJson(
       '/api/v1/projects/',
       project.toJson(),

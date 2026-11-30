@@ -81,9 +81,7 @@ class _ExperienceListScreenState extends State<ExperienceListScreen> {
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(32),
-                children: const [
-                  Center(child: Text('Belum ada experience.')),
-                ],
+                children: const [Center(child: Text('Belum ada experience.'))],
               ),
             );
           }
@@ -120,7 +118,10 @@ class _ExperienceListScreenState extends State<ExperienceListScreen> {
                           style: TextStyle(color: colorScheme.primary),
                         ),
                         Text(
-                          formatPeriod(experience.startedAt, experience.endedAt),
+                          formatPeriod(
+                            experience.startedAt,
+                            experience.endedAt,
+                          ),
                         ),
                       ],
                     ),
