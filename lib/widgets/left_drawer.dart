@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/screens/experience_form.dart';
+import 'package:myportofolio_mobile/screens/experience_list_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/screens/project_list_screen.dart';
@@ -10,13 +11,17 @@ import 'package:provider/provider.dart';
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key});
 
-  Future<void> _openProtected(BuildContext context, Widget page) async {
-    final loggedIn = await ensureLoggedIn(context);
-    if (!loggedIn || !context.mounted) return;
+  void _open(BuildContext context, Widget page) {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (context) => page),
     );
+  }
+
+  Future<void> _openProtected(BuildContext context, Widget page) async {
+    final loggedIn = await ensureLoggedIn(context);
+    if (!loggedIn || !context.mounted) return;
+    _open(context, page);
   }
 
   Future<void> _login(BuildContext context) async {
@@ -70,24 +75,17 @@ class LeftDrawer extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.home_outlined),
             title: const Text('Home'),
-            onTap: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => MyHomePage()),
-              );
-            },
+            onTap: () => _open(context, MyHomePage()),
           ),
           ListTile(
             leading: const Icon(Icons.list_alt_outlined),
             title: const Text('Projects'),
-            onTap: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ProjectListScreen(),
-                ),
-              );
-            },
+            onTap: () => _open(context, const ProjectListScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.work_history_outlined),
+            title: const Text('Experience'),
+            onTap: () => _open(context, const ExperienceListScreen()),
           ),
           ListTile(
             leading: const Icon(Icons.add_circle_outline),

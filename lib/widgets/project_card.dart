@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/screens/experience_form.dart';
+import 'package:myportofolio_mobile/screens/experience_list_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/screens/project_list_screen.dart';
@@ -12,10 +13,14 @@ class ItemCard extends StatelessWidget {
 
   const ItemCard(this.item, {super.key});
 
+  void _open(BuildContext context, Widget page) {
+    Navigator.push(context, MaterialPageRoute(builder: (context) => page));
+  }
+
   Future<void> _openProtected(BuildContext context, Widget page) async {
     final loggedIn = await ensureLoggedIn(context);
     if (!loggedIn || !context.mounted) return;
-    Navigator.push(context, MaterialPageRoute(builder: (context) => page));
+    _open(context, page);
   }
 
   Future<void> _handleTap(BuildContext context) async {
@@ -28,11 +33,10 @@ class ItemCard extends StatelessWidget {
     }
 
     switch (item.name) {
+      case "Lihat Experience":
+        _open(context, const ExperienceListScreen());
       case "Lihat Proyek":
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const ProjectListScreen()),
-        );
+        _open(context, const ProjectListScreen());
       case "Tambah Proyek":
         await _openProtected(context, const ProjectFormPage());
       case "Tambah Experience":
